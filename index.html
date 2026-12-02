@@ -9,7 +9,7 @@
 <meta name="viewport"
 content="width=device-width, initial-scale=1">
 
-<title>Hogares unipersonales inquilinos - CABA 2026</title>
+<title>¿Dónde y para quién desarrollar viviendas destinadas al alquiler? | CABA 2026</title>
 
 <link rel="stylesheet"
 href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -114,9 +114,9 @@ h1 {
 }
 
 .mode-btn.active {
-  background:#7A0177;
+  background:#194d91;
   color:white;
-  border-color:#7A0177;
+  border-color:#194d91;
 }
 
 .mode-btn:hover:not(.active) {
@@ -150,7 +150,7 @@ h1 {
 }
 
 .selector input {
-  accent-color:#7A0177;
+  accent-color:#194d91;
   margin-top:1px;
   flex-shrink:0;
 }
@@ -207,7 +207,7 @@ h2 {
   border-radius:50%;
   color:white;
   font-weight:bold;
-  background:#C51B8A;
+  background:#3b82d6;
 }
 
 
@@ -352,8 +352,8 @@ h2 {
 }
 
 .metodo {
-  border-left:4px solid #7A0177;
-  background:#f7f4f8;
+  border-left:4px solid #194d91;
+  background:#eff6ff;
   padding:12px 14px;
   border-radius:4px;
   font-size:14px;
@@ -447,15 +447,36 @@ h2 {
   #detalle-movil button {float:right; border:0; background:#eee; padding:6px 10px; border-radius:5px;}
 }
 
+ .legend .legend-scale {display:grid;grid-template-columns:1fr;height:auto;gap:4px;overflow:visible;}
+.legend-item {display:flex;align-items:center;gap:7px;font-size:12px;white-space:nowrap;}
+.legend-item span:first-child {width:25px;height:15px;border:1px solid #0002;border-radius:2px;flex:none;}
+.legend-labels {display:none;}
+
+/* Controles de comparación destacados */
+.mode-buttons {gap:8px; margin-bottom:12px;}
+.mode-btn {
+  font-size:14px;
+  font-weight:800;
+  min-height:46px;
+  padding:10px 5px;
+  line-height:1.2;
+  border:2px solid #194d91;
+  background:#fff;
+  color:#194d91;
+  box-shadow:0 2px 3px #071c421a;
+}
+.mode-btn.active {background:#194d91; color:#fff; border-color:#194d91;}
+.mode-btn:hover:not(.active) {background:#dbeafe;}
+.mode-btn:focus-visible {outline:3px solid #60a5fa; outline-offset:2px;}
+
 </style>
 
 </head>
 
 <body>
 
-<h1 id="titulo">
-Hogares unipersonales inquilinos - CABA 2026
-</h1>
+<h1>¿Dónde y para quién desarrollar viviendas destinadas al alquiler?</h1>
+<p id="titulo" style="text-align:center;font-size:clamp(14px,1.3vw,19px);margin:0 10px 16px;color:#475569;font-weight:600"></p>
 
 
 <!-- ========================================================
@@ -582,8 +603,6 @@ Hogares unipersonales inquilinos - CABA 2026
 
 
 
-
-  </details>
 
 </section>
 
@@ -811,13 +830,8 @@ const comentarios = {
 // PALETA MONOCROMATICA
 // ==========================================================
 
-const paleta = [
-  '#FDE0DD',
-  '#FA9FB5',
-  '#F768A1',
-  '#C51B8A',
-  '#7A0177'
-];
+const paleta = ['#e7f0fa','#bfd8ee','#8eb9dc','#5695c5','#2874aa','#175084','#082c54'];
+const paletaQuintiles = ['#dbeafe','#93c5fd','#60a5fa','#2563ad','#092348'];
 
 
 // ==========================================================
@@ -825,10 +839,10 @@ const paleta = [
 // ==========================================================
 
 // Comparacion entre edades:
-// Cinco intervalos iguales entre 8.1 y 71.4.
+// Siete intervalos fijos comunes.
 
-const ESCALA_MIN = 8.1;
-const ESCALA_MAX = 71.4;
+const ESCALA_MIN = 0;
+const ESCALA_MAX = 100;
 
 // Comparacion entre comunas:
 // Quintiles calculados para las 15 comunas
@@ -921,17 +935,7 @@ function obtenerEscala(cfg) {
 
   if (modoActual === 'edades') {
 
-    const paso =
-      (ESCALA_MAX-ESCALA_MIN)/5;
-
-    return {
-      min:ESCALA_MIN,
-      max:ESCALA_MAX,
-      cortes:Array.from(
-        {length:6},
-        (_,i)=>ESCALA_MIN+i*paso
-      )
-    };
+    return {min:0,max:100,cortes:[0,10,15,25,40,55,65,100], colores:paleta};
   }
 
   const valores = GEO.features.map(
@@ -943,7 +947,7 @@ function obtenerEscala(cfg) {
   return {
     min:cortes[0],
     max:cortes[5],
-    cortes:cortes
+    cortes:cortes, colores:paletaQuintiles
   };
 }
 
@@ -961,19 +965,10 @@ function color(v,escala) {
   const valor = Number(v);
   const cortes = escala.cortes;
 
-  if (valor >= cortes[5]) {
-    return paleta[4];
+  for (let i=0;i<escala.colores.length;i++) {
+    if (valor <= cortes[i+1]) return escala.colores[i];
   }
-
-  for (let i=0;i<5;i++) {
-
-    if (valor < cortes[i+1]) {
-      return paleta[i];
-    }
-
-  }
-
-  return paleta[4];
+  return escala.colores[escala.colores.length-1];
 }
 
 
@@ -986,9 +981,9 @@ function actualizarLeyenda(escala) {
   const contenedor =
     document.getElementById('legend-scale');
 
-  contenedor.innerHTML = paleta.map(
-    c=>'<div class="legend-color" '+
-       'style="background:'+c+'"></div>'
+  contenedor.innerHTML = escala.colores.map((c,i)=>
+    '<div class="legend-item"><span style="background:'+c+'"></span><span>'+ 
+    (modoActual === 'edades' ? (i===0 ? 'Hasta 10%' : i===6 ? 'Más de 65%' : '>'+escala.cortes[i]+'–'+escala.cortes[i+1]+'%') : porcentaje(escala.cortes[i])+'–'+porcentaje(escala.cortes[i+1]))+'</span></div>'
   ).join('');
 
   document.getElementById('legend-min')
@@ -1004,13 +999,12 @@ function actualizarLeyenda(escala) {
 
     document.getElementById('legend-note')
       .textContent =
-      'Cinco intervalos iguales. Los mismos colores '+
-      'representan los mismos porcentajes en todos los grupos.';
+      'Los mismos colores representan los mismos porcentajes.';
 
   } else {
 
     document.getElementById('legend-modo')
-      .textContent = 'Quintiles del grupo seleccionado';
+      .textContent = 'Comparación dentro del grupo seleccionado';
 
     document.getElementById('legend-note')
       .textContent =
@@ -1059,8 +1053,8 @@ function actualizarBotones() {
 
     explicacion.innerHTML =
       '<b>Comparación entre edades:</b> '+
-      'se utiliza una escala fija del 8,1% al 71,4%, '+
-      'dividida en cinco intervalos iguales. '+
+      'se utiliza una escala fija del 0% al 100%, '+
+      'dividida en diez intervalos de amplitud variable. '+
       'Un mismo color representa el mismo rango '+
       'porcentual en cualquiera de los tres mapas.';
 
@@ -1280,11 +1274,11 @@ function render() {
 
 
   const coloresRanking = [
-    '#7A0177',
-    '#98128A',
-    '#B71C8B',
-    '#C51B8A',
-    '#D65A9E'
+    '#194d91',
+    '#2563ad',
+    '#3476bc',
+    '#3b82d6',
+    '#508ac4'
   ];
 
 
